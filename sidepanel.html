@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fast Response</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <!-- Sticky Chrome Header -->
+  <div class="chrome-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="icons/icon32.png" alt="" class="brand-icon-img" width="24" height="24" />
+        <span class="brand-name">Fast Response</span>
+      </div>
+
+      <div class="topbar-right">
+        <button id="modelPillBtn" type="button" class="model-pill" data-i18n-title="modelPillTooltip" title="Switch AI provider or model">
+          <span id="statusDot" class="status-dot"></span>
+          <span id="activeModelLabel">Gemini · 2.5-flash</span>
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+
+        <button id="toggleSettingsBtn" type="button" class="icon-btn" data-i18n-title="settingsTooltip" title="AI Engine & Interface Settings">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Clean Editorial Tab Bar -->
+    <nav class="nav-tabs" role="tablist">
+      <button type="button" id="tabRepliesBtn" class="nav-tab active" role="tab" aria-selected="true">
+        <span data-i18n="tabReplies">Replies</span>
+      </button>
+      <button type="button" id="tabAuditBtn" class="nav-tab" role="tab" aria-selected="false">
+        <span data-i18n="tabAudit">Audit Draft</span>
+      </button>
+      <button type="button" id="tabMemoryBtn" class="nav-tab" role="tab" aria-selected="false">
+        <span data-i18n="tabMemory">Memory</span>
+        <span id="kbCountBadge" class="tab-badge">0</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="app">
+    <!-- Settings Drawer (Interface Language + AI Model Catalog) -->
+    <section id="settingsPanel" class="elevated-card settings-drawer hidden">
+      <div class="drawer-header">
+        <div>
+          <h2 class="drawer-title" data-i18n="settingsTitle">Settings &amp; Model Catalog</h2>
+          <p class="drawer-sub" data-i18n="settingsSub">Keys are stored locally in your browser only.</p>
+        </div>
+        <button id="closeSettingsBtn" type="button" class="icon-btn sm-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="form-stack">
+        <!-- UI Language Selector (English / Español) -->
+        <div class="field">
+          <span class="field-label" data-i18n="uiLangLabel">Interface Language</span>
+          <div class="segmented seg-2" id="uiLangGroup">
+            <button type="button" class="seg-btn active" data-value="en">English</button>
+            <button type="button" class="seg-btn" data-value="es">Español</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="providerSelect" data-i18n="providerLabel">AI Provider</label>
+          <select id="providerSelect" class="select-input">
+            <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Anthropic Claude</option>
+            <option value="groq">Groq</option>
+            <option value="ollama">Ollama (Local)</option>
+          </select>
+        </div>
+
+        <div id="apiKeyField" class="field">
+          <label class="field-label" for="apiKeyInput" data-i18n="apiKeyLabel">API Key</label>
+          <div class="input-row">
+            <input id="apiKeyInput" type="password" class="text-input" placeholder="AIzaSy..." autocomplete="off" />
+            <button id="toggleKeyVisBtn" type="button" class="btn-ghost btn-xs" data-i18n="showKey">Show</button>
+          </div>
+        </div>
+
+        <div id="baseUrlField" class="field hidden">
+          <label id="baseUrlLabel" class="field-label" for="baseUrlInput" data-i18n="serverUrlLabel">Server URL</label>
+          <input id="baseUrlInput" type="text" class="text-input" value="http://localhost:11434" />
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label class="field-label" for="modelSelect" data-i18n="modelCatalogLabel">Model from catalog</label>
+            <button id="refreshCatalogBtn" type="button" class="text-link" data-i18n="syncApiBtn">↻ Sync API</button>
+          </div>
+          <select id="modelSelect" class="select-input"></select>
+          <p id="providerHelpText" class="field-hint"></p>
+        </div>
+
+        <button id="saveSettingsBtn" type="button" class="btn-cta btn-compact" data-i18n="saveSettingsBtn">Save settings</button>
+      </div>
+    </section>
+
+    <!-- Shared Alert Banner -->
+    <div id="alertBox" class="alert-box hidden">
+      <div class="alert-body">
+        <strong id="alertTitle" class="alert-title">Notice</strong>
+        <p id="alertMessage" class="alert-msg"></p>
+      </div>
+      <button id="alertActionBtn" type="button" class="btn-ghost btn-xs hidden" data-i18n="settingsBtnShort">Settings</button>
+    </div>
+
+    <!-- ==========================================
+         MODE 1: REPLIES TO A POST
+         ========================================== -->
+    <main id="repliesModeView" class="mode-view">
+      <div class="intake-group">
+        <div class="hero-action-bar">
+          <button id="captureBtn" type="button" class="btn-intake">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+              <path d="M16 16h5v5"></path>
+            </svg>
+            <span data-i18n="captureNewPost">Capture new post</span>
+          </button>
+          <button id="clearBtn" type="button" class="btn-ghost btn-clear" data-i18n="clearBtn">Clear</button>
+        </div>
+
+        <section class="recessed-stage">
+          <div class="stage-eyebrow-row">
+            <div class="eyebrow-left">
+              <span id="captureIndicator" class="live-dot"></span>
+              <span class="eyebrow" data-i18n="targetPostEyebrow">Target post</span>
+              <span class="eyebrow-sep">·</span>
+              <span id="sourceBadge" class="source-meta" data-i18n="waitingCapture">Waiting for selection or capture</span>
+            </div>
+            <button id="toggleExtraOptsBtn" type="button" class="opts-trigger">
+              <span data-i18n="nuanceToggle">+ Nuance</span>
+            </button>
+          </div>
+
+          <div id="authorMetaBar" class="author-strip hidden">
+            <div class="author-strip-top">
+              <div class="author-avatar" id="authorAvatar">X</div>
+              <div class="author-meta">
+                <div class="author-row">
+                  <span id="authorNameText" class="author-name"></span>
+                  <span id="authorHandleText" class="author-handle"></span>
+                  <span id="ageChip" class="age-badge hidden"></span>
+                  <span id="cachedAuthorBadge" class="memory-pill hidden">In memory</span>
+                </div>
+                <div id="metricsLine" class="metrics-row hidden"></div>
+                <div id="cachedProfilePreview" class="cached-profile-line hidden"></div>
+              </div>
+              <button id="editAuthorNoteBtn" type="button" class="btn-ghost btn-xs" data-i18n="addNoteBtn">+ Note</button>
+            </div>
+
+            <div id="inlineAuthorNoteBox" class="inline-note-box hidden">
+              <input
+                id="inlineAuthorNoteInput"
+                type="text"
+                class="subtle-input"
+                data-i18n-placeholder="authorNotePlaceholder"
+                placeholder="Persistent author note (e.g. 'T3 founder, TypeScript')"
+              />
+              <button id="saveInlineNoteBtn" type="button" class="btn-solid-sm" data-i18n="saveSmallBtn">Save</button>
+            </div>
+          </div>
+
+          <textarea
+            id="sourceText"
+            class="stage-textarea"
+            rows="3"
+            data-i18n-placeholder="postPlaceholder"
+            placeholder="Highlight a post on X with your mouse or click 'Capture new post'..."
+          ></textarea>
+
+          <div id="extraOptsDrawer" class="extra-opts hidden">
+            <input
+              id="customAngle"
+              type="text"
+              class="subtle-input"
+              data-i18n-placeholder="customAnglePlaceholder"
+              placeholder="Optional angle for this post (e.g. 'focus on architecture', 'skeptical')"
+            />
+            <div class="toggles-row">
+              <label class="switch">
+                <input type="checkbox" id="autoCaptureToggle" class="sr-only" checked />
+                <span class="switch-ui"></span>
+                <span class="switch-label" data-i18n="autoCaptureLabel">Auto-capture on highlight</span>
+              </label>
+
+              <label class="switch">
+                <input type="checkbox" id="allowEmojiToggle" class="sr-only" />
+                <span class="switch-ui"></span>
+                <span class="switch-label" data-i18n="allowEmojiLabel">Allow 1 emoji</span>
+              </label>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Toolbar Strip -->
+      <section class="toolbar-strip">
+        <div class="segmented seg-2" id="nicheGroup">
+          <button type="button" class="seg-btn active" data-value="tech" data-i18n="nicheTech">Tech</button>
+          <button type="button" class="seg-btn" data-value="general" data-i18n="nicheGeneral">General</button>
+        </div>
+
+        <div class="segmented seg-3" id="languageGroup">
+          <button type="button" class="seg-btn active" id="autoLangBtn" data-value="auto">Auto</button>
+          <button type="button" class="seg-btn" data-value="es">ES</button>
+          <button type="button" class="seg-btn" data-value="en">EN</button>
+        </div>
+
+        <div class="segmented seg-3" id="lengthGroup">
+          <button type="button" class="seg-btn" data-value="short" data-i18n="lenShort">Short</button>
+          <button type="button" class="seg-btn active" data-value="medium" data-i18n="lenMedium">Medium</button>
+          <button type="button" class="seg-btn" data-value="long" data-i18n="lenLong">Long</button>
+        </div>
+      </section>
+
+      <button id="generateBtn" type="button" class="btn-cta">
+        <span data-i18n="generateCta">Analyze &amp; generate replies</span>
+        <kbd class="kbd">⌘↵</kbd>
+      </button>
+
+      <div id="loadingBox" class="loading-card hidden">
+        <div class="progress-track"><div class="progress-fill"></div></div>
+        <div class="loading-meta">
+          <div class="loading-left">
+            <span class="spinner"></span>
+            <span id="loadingStepText">Analyzing context...</span>
+            <span id="loadingTimer" class="timer">0.0s</span>
+          </div>
+          <button id="cancelBtn" type="button" class="btn-cancel" data-i18n="cancelBtn">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Deliverables -->
+      <section id="resultsSection" class="results-zone hidden">
+        <div class="section-divider">
+          <span class="eyebrow" data-i18n="opportunityDivider">Opportunity diagnosis</span>
+        </div>
+
+        <article id="engagementCard" class="verdict-banner verdict-tone-medium">
+          <div class="score-tile">
+            <span id="verdictScore" class="score-big">7</span>
+            <span class="score-max">/10</span>
+          </div>
+          <div class="verdict-body">
+            <div class="verdict-headline-row">
+              <span id="verdictDot" class="verdict-dot hidden"></span>
+              <h3 id="verdictBadge" class="verdict-headline">Selective opportunity</h3>
+              <span id="postTypeTag" class="subtle-tag">Post</span>
+            </div>
+            <p id="authorInsightText" class="insight-line hidden"></p>
+            <p id="verdictReasonText" class="reason-line"></p>
+          </div>
+        </article>
+
+        <div class="section-divider">
+          <span class="eyebrow" data-i18n="deliverablesDivider">Ready-to-use replies</span>
+        </div>
+
+        <!-- 01 Controversial -->
+        <article class="elevated-card deliverable-card" id="cardPolemico">
+          <header class="card-top">
+            <div class="tone-identity">
+              <span class="tone-pill tone-polemico" data-i18n="tone01Pill">01 · Controversial</span>
+              <span class="tone-sub" data-i18n="tone01Sub">Technical pushback</span>
+            </div>
+            <div class="card-top-right">
+              <span id="countPolemico" class="char-count">0/280</span>
+              <button
+                type="button"
+                class="icon-reload-btn reload-single-btn"
+                data-angle="polemico"
+                data-target="textPolemico"
+                data-counter="countPolemico"
+              >
+                <svg class="reload-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                  <polyline points="21 3 21 9 15 9"></polyline>
+                </svg>
+                <span data-i18n="retryBtn">Retry</span>
+              </button>
+            </div>
+          </header>
+
+          <textarea id="textPolemico" class="deliverable-editor" rows="3" spellcheck="true"></textarea>
+
+          <footer class="card-actions">
+            <button type="button" class="btn-ghost btn-sm copy-btn" data-angle="polemico" data-target="textPolemico">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span data-i18n="copyBtn">Copy</span>
+            </button>
+            <button type="button" class="btn-card-primary insert-btn" data-angle="polemico" data-target="textPolemico">
+              <span data-i18n="insertXBtn">Insert in X</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </button>
+          </footer>
+        </article>
+
+        <!-- 02 Ironic -->
+        <article class="elevated-card deliverable-card" id="cardIronico">
+          <header class="card-top">
+            <div class="tone-identity">
+              <span class="tone-pill tone-ironico" data-i18n="tone02Pill">02 · Ironic</span>
+              <span class="tone-sub" data-i18n="tone02Sub">Dry insider wit</span>
+            </div>
+            <div class="card-top-right">
+              <span id="countIronico" class="char-count">0/280</span>
+              <button
+                type="button"
+                class="icon-reload-btn reload-single-btn"
+                data-angle="ironico"
+                data-target="textIronico"
+                data-counter="countIronico"
+              >
+                <svg class="reload-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                  <polyline points="21 3 21 9 15 9"></polyline>
+                </svg>
+                <span data-i18n="retryBtn">Retry</span>
+              </button>
+            </div>
+          </header>
+
+          <textarea id="textIronico" class="deliverable-editor" rows="3" spellcheck="true"></textarea>
+
+          <footer class="card-actions">
+            <button type="button" class="btn-ghost btn-sm copy-btn" data-angle="ironico" data-target="textIronico">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span data-i18n="copyBtn">Copy</span>
+            </button>
+            <button type="button" class="btn-card-primary insert-btn" data-angle="ironico" data-target="textIronico">
+              <span data-i18n="insertXBtn">Insert in X</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </button>
+          </footer>
+        </article>
+
+        <!-- 03 Open Take -->
+        <article class="elevated-card deliverable-card" id="cardConversacional">
+          <header class="card-top">
+            <div class="tone-identity">
+              <span class="tone-pill tone-opinion" data-i18n="tone03Pill">03 · Open Take</span>
+              <span class="tone-sub" data-i18n="tone03Sub">Nuanced perspective</span>
+            </div>
+            <div class="card-top-right">
+              <span id="countConversacional" class="char-count">0/280</span>
+              <button
+                type="button"
+                class="icon-reload-btn reload-single-btn"
+                data-angle="opinion"
+                data-target="textConversacional"
+                data-counter="countConversacional"
+              >
+                <svg class="reload-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+                  <polyline points="21 3 21 9 15 9"></polyline>
+                </svg>
+                <span data-i18n="retryBtn">Retry</span>
+              </button>
+            </div>
+          </header>
+
+          <textarea id="textConversacional" class="deliverable-editor" rows="3" spellcheck="true"></textarea>
+
+          <footer class="card-actions">
+            <button type="button" class="btn-ghost btn-sm copy-btn" data-angle="opinion" data-target="textConversacional">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span data-i18n="copyBtn">Copy</span>
+            </button>
+            <button type="button" class="btn-card-primary insert-btn" data-angle="opinion" data-target="textConversacional">
+              <span data-i18n="insertXBtn">Insert in X</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </button>
+          </footer>
+        </article>
+
+        <button id="bottomNewPostBtn" type="button" class="btn-intake btn-bottom-intake">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+            <path d="M16 16h5v5"></path>
+          </svg>
+          <span data-i18n="captureNextPost">Capture next post</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- ==========================================
+         MODE 2: AUDIT DRAFT
+         ========================================== -->
+    <main id="auditModeView" class="mode-view hidden">
+      <div class="intake-group">
+        <div class="hero-action-bar">
+          <button id="pullDraftBtn" type="button" class="btn-intake">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+            <span data-i18n="pullDraftBtn">Pull draft from X</span>
+          </button>
+          <button id="clearAuditBtn" type="button" class="btn-ghost btn-clear" data-i18n="clearBtn">Clear</button>
+        </div>
+
+        <section class="recessed-stage">
+          <div class="stage-eyebrow-row">
+            <span class="eyebrow" data-i18n="originalDraftEyebrow">Your original draft</span>
+            <span id="draftCharCount" class="char-count">0/280</span>
+          </div>
+
+          <div id="replyingToBanner" class="context-banner hidden">
+            <span id="replyingToLabel" class="context-banner-text"></span>
+            <button id="detachContextBtn" type="button" class="text-link">✕</button>
+          </div>
+
+          <textarea
+            id="auditDraftText"
+            class="stage-textarea"
+            rows="4"
+            data-i18n-placeholder="auditPlaceholder"
+            placeholder="Write your tweet or reply here, or click 'Pull draft from X'..."
+          ></textarea>
+        </section>
+      </div>
+
+      <div class="audit-bar">
+        <span class="eyebrow" data-i18n="outputLangEyebrow">Draft language</span>
+        <div class="segmented seg-3 audit-lang-seg" id="auditLangGroup">
+          <button type="button" class="seg-btn active" id="auditAutoLangBtn" data-value="auto">Auto</button>
+          <button type="button" class="seg-btn" data-value="es">ES</button>
+          <button type="button" class="seg-btn" data-value="en">EN</button>
+        </div>
+      </div>
+
+      <button id="runAuditBtn" type="button" class="btn-cta">
+        <span data-i18n="runAuditCta">Audit spelling &amp; clarity</span>
+        <kbd class="kbd">⌘↵</kbd>
+      </button>
+
+      <div id="auditLoadingBox" class="loading-card hidden">
+        <div class="progress-track"><div class="progress-fill"></div></div>
+        <div class="loading-meta">
+          <div class="loading-left">
+            <span class="spinner"></span>
+            <span id="auditLoadingText">Checking spelling &amp; clarity...</span>
+            <span id="auditLoadingTimer" class="timer">0.0s</span>
+          </div>
+          <button id="cancelAuditBtn" type="button" class="btn-cancel" data-i18n="cancelBtn">Cancel</button>
+        </div>
+      </div>
+
+      <section id="auditResultsSection" class="results-zone hidden">
+        <div class="section-divider">
+          <span class="eyebrow" data-i18n="auditResultDivider">Audit diagnosis</span>
+        </div>
+
+        <article id="auditVerdictCard" class="verdict-banner verdict-tone-high">
+          <div class="score-tile">
+            <span id="auditClarityScore" class="score-big">9</span>
+            <span class="score-max">/10</span>
+          </div>
+          <div class="verdict-body">
+            <div class="verdict-headline-row">
+              <span id="auditVerdictDot" class="verdict-dot hidden"></span>
+              <h3 id="auditClarityLabel" class="verdict-headline">Clear on first read</h3>
+            </div>
+            <p id="auditUnderstandingNote" class="reason-line"></p>
+            <div id="auditFixesList" class="fixes-list"></div>
+          </div>
+        </article>
+
+        <div class="section-divider">
+          <span class="eyebrow" data-i18n="auditVersionsDivider">Corrected versions</span>
+        </div>
+
+        <article class="elevated-card deliverable-card">
+          <header class="card-top">
+            <div class="tone-identity">
+              <span class="tone-pill tone-opinion" data-i18n="audit01Pill">01 · Faithful to original</span>
+              <span class="tone-sub" data-i18n="audit01Sub">Spelling &amp; punctuation only</span>
+            </div>
+            <span id="countFaithful" class="char-count">0/280</span>
+          </header>
+          <textarea id="textFaithful" class="deliverable-editor" rows="3" spellcheck="true"></textarea>
+          <footer class="card-actions">
+            <button type="button" class="btn-ghost btn-sm copy-btn" data-angle="audit" data-target="textFaithful">
+              <span data-i18n="copyBtn">Copy</span>
+            </button>
+            <button type="button" class="btn-card-primary insert-btn" data-angle="audit" data-target="textFaithful">
+              <span data-i18n="replaceXBtn">Replace in X</span>
+            </button>
+          </footer>
+        </article>
+
+        <article class="elevated-card deliverable-card">
+          <header class="card-top">
+            <div class="tone-identity">
+              <span class="tone-pill tone-ironico" data-i18n="audit02Pill">02 · Polished clarity</span>
+              <span class="tone-sub" data-i18n="audit02Sub">Same core · Smoother flow</span>
+            </div>
+            <span id="countClearer" class="char-count">0/280</span>
+          </header>
+          <textarea id="textClearer" class="deliverable-editor" rows="3" spellcheck="true"></textarea>
+          <footer class="card-actions">
+            <button type="button" class="btn-ghost btn-sm copy-btn" data-angle="audit" data-target="textClearer">
+              <span data-i18n="copyBtn">Copy</span>
+            </button>
+            <button type="button" class="btn-card-primary insert-btn" data-angle="audit" data-target="textClearer">
+              <span data-i18n="replaceXBtn">Replace in X</span>
+            </button>
+          </footer>
+        </article>
+      </section>
+    </main>
+
+    <!-- ==========================================
+         MODE 3: MEMORY / KNOWLEDGE BASE
+         ========================================== -->
+    <main id="memoryModeView" class="mode-view hidden">
+      <section class="recessed-stage kb-stage">
+        <div class="kb-stats-row">
+          <div class="kb-stat">
+            <span id="statAuthorsCount" class="kb-stat-val">0</span>
+            <span class="kb-stat-lbl" data-i18n="statAuthors">Authors</span>
+          </div>
+          <div class="kb-stat">
+            <span id="statPostsCount" class="kb-stat-val">0</span>
+            <span class="kb-stat-lbl" data-i18n="statPosts">Posts</span>
+          </div>
+          <div class="kb-stat">
+            <span id="statInteractionsCount" class="kb-stat-val">0</span>
+            <span class="kb-stat-lbl" data-i18n="statUsed">Used</span>
+          </div>
+        </div>
+
+        <input
+          id="kbSearchInput"
+          type="text"
+          class="subtle-input"
+          data-i18n-placeholder="kbSearchPlaceholder"
+          placeholder="Filter @handle, author, note, or saved post..."
+        />
+
+        <div class="kb-subnav-row">
+          <div class="segmented seg-2" id="kbViewGroup">
+            <button type="button" class="seg-btn active" data-value="authors" data-i18n="kbTabAuthors">Authors</button>
+            <button type="button" class="seg-btn" data-value="interactions" data-i18n="kbTabInteractions">My replies</button>
+          </div>
+          <div class="kb-actions-right">
+            <button id="exportKbBtn" type="button" class="btn-ghost btn-xs" data-i18n="exportBtn">Export</button>
+            <button id="clearKbBtn" type="button" class="btn-ghost btn-xs" data-i18n="wipeBtn">Wipe</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="kbListContainer" class="results-zone"></section>
+    </main>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>
