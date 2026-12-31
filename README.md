@@ -14,7 +14,7 @@
 
 <br />
 
-![Fast Response running side-by-side on X](assets/demo-x-live.jpg)
+![Fast Response running side-by-side on X (4K UHD)](assets/demo-4k.png)
 
 ---
 
@@ -88,7 +88,7 @@ Choose from a built-in curated **Model Catalog** or click **`↻ Sync API`** in 
 
 1. Clone or download this repository:
    ```bash
-   git clone https://github.com/your-username/fast-response.git
+   git clone https://github.com/NeftaliRJ/fast-response.git
    ```
 2. Open Google Chrome (or any Chromium browser: Arc, Brave, Edge) and navigate to:
    ```text
